@@ -157,6 +157,8 @@ export function clearCardCache() { canvasCache.clear(); imgCache.clear(); }
 // ---------- ช่วยเคลื่อนไหว ----------
 const ease = t => 1 - Math.pow(1 - t, 3);
 
+const PILE_SCALE = 1.5;   // ขนาดการ์ดบนกองกลาง (เท่าของการ์ดปกติ)
+const FAN_SCALE = 0.55;   // ขนาดการ์ดในมือของผู้เล่นคนอื่น
 const SEAT_COLORS = ['#ff7043', '#ab47bc', '#26c6da', '#9ccc65', '#ffca28', '#ec407a'];
 
 export class TableScene {
@@ -175,6 +177,7 @@ export class TableScene {
     sc.add(new THREE.HemisphereLight(0xffffff, 0x223344, 0.85));
     const dl = new THREE.DirectionalLight(0xffffff, 1.25);
     dl.position.set(3, 12, 6); dl.castShadow = true;
+    dl.shadow.bias = -0.0008; dl.shadow.normalBias = 0.02;
     dl.shadow.mapSize.set(1024, 1024);
     Object.assign(dl.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     sc.add(dl);
@@ -194,7 +197,8 @@ export class TableScene {
     leg.position.y = -0.7; this.tableGroup.add(leg);
 
     // วัสดุการ์ด
-    this.cardGeo = new THREE.BoxGeometry(1, 0.02, 1.5);
+    this.cardGeo = new THREE.BoxGeometry(1, 0.008, 1.5);
+    this.fanGeo = new THREE.BoxGeometry(1, 0.004, 1.5);
     this.edgeMat = new THREE.MeshStandardMaterial({ color: '#f4f4f4', roughness: 0.6 });
     this.backMat = new THREE.MeshStandardMaterial({ map: this.tex(null), roughness: 0.55 });
     this.faceMats = new Map();
@@ -205,12 +209,12 @@ export class TableScene {
     this.pile = []; // {id, mesh}
     const deck = this.deck = new THREE.Mesh(new THREE.BoxGeometry(1, 0.35, 1.5),
       [this.edgeMat, this.edgeMat, this.backMat, this.edgeMat, this.edgeMat, this.edgeMat]);
-    deck.position.set(this.deckPos.x, 0.32, this.deckPos.z); deck.rotation.y = 0.08; deck.castShadow = true; sc.add(deck);
+    deck.scale.set(0.85, 1, 0.85); deck.rotation.y = 0.08; deck.castShadow = true; sc.add(deck);
 
     // วงแหวนบอกสี
     this.ringMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, side: THREE.DoubleSide });
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.38, 64), this.ringMat);
-    this.ring.rotation.x = -Math.PI / 2; this.ring.position.set(this.pilePos.x, 0.155, this.pilePos.z); sc.add(this.ring);
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(1.42, 1.6, 64), this.ringMat);
+    this.ring.rotation.x = -Math.PI / 2; sc.add(this.ring);
 
     // ลูกศรบอกทิศทาง
     this.arrows = new THREE.Group(); sc.add(this.arrows);
@@ -218,7 +222,7 @@ export class TableScene {
     for (let i = 0; i < 3; i++) {
       const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 3), am);
       const a = i * Math.PI * 2 / 3;
-      cone.position.set(Math.cos(a) * 2.2, 0.2, Math.sin(a) * 2.2);
+      cone.position.set(Math.cos(a) * 1.82, 0.2, Math.sin(a) * 1.82);
       cone.scale.set(1, 1, 0.35);
       cone.rotation.set(0, -(a + Math.PI / 2), -Math.PI / 2);
       this.arrows.add(cone);
@@ -271,7 +275,21 @@ export class TableScene {
     else { this.camera.fov = 44; this.camBase.set(0, 9.6, 6.6); this.camLook.set(0, 0, 0.9); this.rx = 4.0; this.rz = 3.05; }
     this.tableGroup.scale.set(this.rx / 3.9 * 1.05, 1, this.rz / 3.9 * 1.12);
     this.camera.updateProjectionMatrix();
+    this.layoutCenter();
     if (this.order.length) this.setSeats(this.order, this.meId, true);
+  }
+
+  // กองกลางและกองจั่ว: จอแนวตั้งวางกองจั่วไว้ด้านบน จอแนวนอนวางไว้ด้านซ้าย
+  layoutCenter() {
+    const pile = this.portrait ? new THREE.Vector3(0, 0.16, 0.95) : new THREE.Vector3(0.8, 0.16, 0.3);
+    const deck = this.portrait ? new THREE.Vector3(0, 0.16, -1.25) : new THREE.Vector3(-1.65, 0.16, 0.3);
+    const d = pile.clone().sub(this.pilePos);
+    for (const p of this.pile) p.mesh.position.add(d);
+    this.pilePos.copy(pile); this.deckPos.copy(deck);
+    this.deck.position.set(deck.x, 0.32, deck.z);
+    this.ring.position.set(pile.x, 0.155, pile.z);
+    this.arrows.position.set(pile.x, 0, pile.z);
+    if (this.forcedSprite) this.forcedSprite.position.set(pile.x, 1.7, pile.z - 0.4);
   }
 
   // ---------- ที่นั่ง ----------
@@ -321,18 +339,20 @@ export class TableScene {
     const s = this.seats[id]; if (!s || s.me || s.count === n) return;
     s.count = n;
     s.fan.clear();
+    // จัดการ์ดเป็นรูปพัดสม่ำเสมอ หมุนรอบจุดหมุนหน้าตัวหมาก ใบหลังซ้อนบนใบหน้าเสมอ
     const k = Math.min(n, 12);
     const inward = new THREE.Vector3(-Math.cos(s.a), 0, -Math.sin(s.a));
-    const base = s.pos.clone().addScaledVector(inward, 0.85);
+    const pivot = s.pos.clone().addScaledVector(inward, 0.15);
     const rotY = Math.atan2(inward.x, inward.z);
+    const spread = k > 1 ? Math.min(0.22, 1.3 / (k - 1)) : 0;
+    const up = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < k; i++) {
-      const m = new THREE.Mesh(this.cardGeo, [this.edgeMat, this.edgeMat, this.backMat, this.backMat, this.edgeMat, this.edgeMat]);
-      m.scale.set(0.5, 1, 0.5);
-      const off = (i - (k - 1) / 2);
-      m.rotation.set(0, rotY + off * 0.14, 0);
-      const side = new THREE.Vector3(inward.z, 0, -inward.x);
-      m.position.copy(base).addScaledVector(side, off * 0.14).setY(0.17 + i * 0.012);
-      m.castShadow = true;
+      const m = new THREE.Mesh(this.fanGeo, [this.edgeMat, this.edgeMat, this.backMat, this.backMat, this.edgeMat, this.edgeMat]);
+      m.scale.set(FAN_SCALE, 1, FAN_SCALE);
+      const ang = (i - (k - 1) / 2) * spread;
+      const dir = inward.clone().applyAxisAngle(up, ang);
+      m.position.copy(pivot).addScaledVector(dir, 0.78).setY(0.166 + i * 0.006);
+      m.rotation.set(0, rotY + ang, 0);
       s.fan.add(m);
     }
   }
@@ -359,7 +379,7 @@ export class TableScene {
     this.pile = [];
     if (!card) return;
     const m = this.cardMesh(card); const t = this.pileTarget(0);
-    m.position.copy(t.pos); m.rotation.y = t.rot; this.scene.add(m);
+    m.position.copy(t.pos); m.rotation.y = t.rot; m.scale.set(PILE_SCALE, 1, PILE_SCALE); this.scene.add(m);
     this.pushPile(card, m);
   }
   topId() { return this.pile.length ? this.pile[this.pile.length - 1].id : null; }
@@ -380,6 +400,8 @@ export class TableScene {
       m.position.y += Math.sin(Math.PI * k) * 1.4;
       m.rotation.y = r0 + (t.rot - r0) * e;
       m.rotation.x = (1 - e) * -0.6;
+      const sc = 1 + (PILE_SCALE - 1) * e;
+      m.scale.set(sc, 1, sc);
     });
   }
   returnTop(cardId, toId) {
@@ -392,6 +414,8 @@ export class TableScene {
       mesh.position.lerpVectors(start, end, e);
       mesh.position.y += Math.sin(Math.PI * k) * 1.2;
       mesh.rotation.z = e * Math.PI;
+      const sc = PILE_SCALE - (PILE_SCALE - 1) * e;
+      mesh.scale.set(sc, 1, sc);
     }, () => this.scene.remove(mesh));
   }
   animDraw(toId, n, delay = 0) {
