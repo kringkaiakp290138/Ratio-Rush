@@ -286,13 +286,14 @@ body.ingame #labels { display: block; }
 .hint { text-align: center; font-size: 13px; color: #ffe082; min-height: 18px; padding: 0 8px; }
 #hand { display: flex; overflow-x: auto; padding: 18px 14px 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 #hand::-webkit-scrollbar { display: none; }
-#hand .hc { flex: 0 0 auto; width: 68px; height: 102px; border: none; padding: 0; background: none; margin-left: -18px;
+#hand .hc { position: relative; z-index: 1; flex: 0 0 auto; width: 68px; height: 102px; border: none; padding: 0; background: none; margin-left: -18px;
   transition: transform .15s, filter .15s; border-radius: 9px; }
 #hand .hc:first-child, #hand.many .hc:first-child { margin-left: auto; }
 #hand .hc:last-child { margin-right: auto; }
 #hand.many .hc { margin-left: -30px; }
 #hand .hc img { width: 100%; height: 100%; display: block; border-radius: 9px; box-shadow: 0 4px 10px rgba(0,0,0,.5); pointer-events: none; }
-#hand .hc.sel { transform: translateY(-18px) scale(1.08); z-index: 2; }
+#hand .hc.new { z-index: 2; }
+#hand .hc.sel { transform: translateY(-18px) scale(1.08); z-index: 3; }
 #hand .hc.sel img { box-shadow: 0 0 0 3px #ffd54f, 0 8px 18px rgba(0,0,0,.6); }
 #hand .hc.dim { filter: brightness(.5) saturate(.6); }
 #hand .hc.new img { box-shadow: 0 0 0 3px #69f0ae, 0 6px 14px rgba(0,0,0,.6); }
