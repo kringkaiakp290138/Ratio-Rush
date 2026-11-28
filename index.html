@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0F1733">
+<title>RATIO RUSH — เกมการ์ดอัตราส่วนที่เท่ากัน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="table3d"></canvas>
+<div id="labels"></div>
+
+<!-- ================= กำลังโหลด ================= -->
+<section id="sLoading" class="screen ui show">
+  <div class="loading">
+    <div class="brand">RATIO<span>:</span>RUSH</div>
+    <div class="loadbar"><i></i><i></i><i></i><i></i></div>
+    <p class="muted">กำลังเตรียมเกม...</p>
+  </div>
+</section>
+
+<!-- ================= หน้าแรก ================= -->
+<section id="sHome" class="screen ui">
+  <div class="panel">
+    <div id="hero" class="hero" role="button" tabindex="0" aria-label="แตะเพื่อดูอัตราส่วนที่เท่ากันแบบอื่น">
+      <div class="brand">RATIO<span>:</span>RUSH</div>
+      <p class="tagline">เกมการ์ดอัตราส่วนที่เท่ากัน ม.1</p>
+      <div class="morph" aria-hidden="true">
+        <div class="bar" id="barA"></div>
+        <div class="bar" id="barB"></div>
+      </div>
+      <div class="eq"><b id="eqA">2 : 3</b><span>=</span><b id="eqB">4 : 6</b></div>
+      <p class="cap">แตะเพื่อดูอัตราส่วนที่เท่ากันแบบอื่น</p>
+    </div>
+    <div class="field">
+      <label class="lbl" for="inName">ชื่อของฉัน</label>
+      <input id="inName" maxlength="20" placeholder="พิมพ์ชื่อ-สกุล หรือชื่อเล่น">
+    </div>
+    <button id="btnCreate" class="btn big yellow">➕ สร้างห้องเกม</button>
+    <div class="row join">
+      <input id="inCode" inputmode="numeric" maxlength="4" placeholder="รหัสห้อง 4 หลัก" aria-label="รหัสห้อง">
+      <button id="btnJoin" class="btn blue">เข้าห้อง</button>
+    </div>
+    <div class="tiles">
+      <button id="btnSolo" class="tile"><span class="ti">🤖</span><b>ฝึกเล่นกับบอต</b><small>เล่นคนเดียวได้ทันที</small></button>
+      <button id="btnRules" class="tile"><span class="ti">📖</span><b>วิธีเล่น</b><small>กติกาและการ์ดพิเศษ</small></button>
+    </div>
+    <p id="netStatus" class="status"></p>
+  </div>
+</section>
+
+<!-- ================= ตั้งค่าโหมดฝึก ================= -->
+<section id="sSolo" class="screen ui">
+  <div class="panel">
+    <div class="head">
+      <button class="back" data-back aria-label="กลับ">←</button>
+      <h2>ฝึกเล่นกับบอต</h2>
+    </div>
+    <div class="card">
+      <label class="lbl">ระดับความยาก</label>
+      <div class="seg" id="soloLevel">
+        <button data-v="easy" class="on">ง่าย</button><button data-v="medium">กลาง</button><button data-v="hard">ยาก</button>
+      </div>
+      <label class="lbl">จำนวนบอต</label>
+      <div class="seg" id="soloBots">
+        <button data-v="1">1</button><button data-v="2">2</button><button data-v="3" class="on">3</button><button data-v="4">4</button><button data-v="5">5</button>
+      </div>
+      <label class="lbl">ความเก่งของบอต</label>
+      <div class="seg" id="soloSkill">
+        <button data-v="easy" class="on">มือใหม่</button><button data-v="medium">ปานกลาง</button><button data-v="hard">เก่ง</button>
+      </div>
+      <label class="lbl">เวลาต่อตา</label>
+      <div class="seg" id="soloTime">
+        <button data-v="0">ไม่จับเวลา</button><button data-v="20">20 วิ</button><button data-v="30" class="on">30 วิ</button><button data-v="45">45 วิ</button>
+      </div>
+    </div>
+    <button id="btnSoloStart" class="btn big green">เริ่มเล่น ▶</button>
+  </div>
+</section>
+
+<!-- ================= ห้องรอ ================= -->
+<section id="sLobby" class="screen ui">
+  <div class="panel">
+    <div class="codebox">
+      <p class="lbl">รหัสห้อง</p>
+      <div id="lobbyCode" class="digits"></div>
+      <p class="muted small">ให้เพื่อนกด "เข้าห้อง" แล้วพิมพ์รหัสนี้</p>
+    </div>
+    <div class="slots">
+      <div id="slotBar" class="slotbar"></div>
+      <span id="slotText"></span>
+    </div>
+    <div id="lobbyPlayers" class="plist"></div>
+    <div id="hostBox" class="card">
+      <label class="lbl">ระดับความยาก</label>
+      <div class="seg" id="roomLevel">
+        <button data-v="easy">ง่าย</button><button data-v="medium">กลาง</button><button data-v="hard">ยาก</button>
+      </div>
+      <label class="lbl">เวลาต่อตา</label>
+      <div class="seg" id="roomTime">
+        <button data-v="0">ไม่จับเวลา</button><button data-v="20">20 วิ</button><button data-v="30">30 วิ</button><button data-v="45">45 วิ</button>
+      </div>
+      <label class="lbl">เพิ่มบอต</label>
+      <div class="chips" id="addBot">
+        <button data-v="easy">+ มือใหม่</button><button data-v="medium">+ ปานกลาง</button><button data-v="hard">+ เก่ง</button>
+      </div>
+      <button id="btnStart" class="btn big green">เริ่มเกม ▶</button>
+    </div>
+    <p id="guestWait" class="wait"><span class="dots"><i></i><i></i><i></i></span>รอผู้สร้างห้องกดเริ่มเกม</p>
+    <p id="roomInfo" class="muted small center"></p>
+    <button id="btnLeaveLobby" class="btn ghost">ออกจากห้อง</button>
+  </div>
+</section>
+
+<!-- ================= หน้าเกม ================= -->
+<section id="sGame" class="screen game">
+  <div class="topbar">
+    <span id="gRoom" class="chip"></span>
+    <span id="gLevel" class="chip"></span>
+    <span class="spacer"></span>
+    <button id="btnMute" class="icon">🔊</button>
+    <button id="btnHelp" class="icon">❔</button>
+    <button id="btnExit" class="icon">✕</button>
+  </div>
+  <div id="timer"><div id="timerBar"></div></div>
+  <div id="banner"></div>
+  <div id="stateChip"></div>
+
+  <div class="bottom">
+    <div id="log"></div>
+    <div class="actions">
+      <button id="btnDraw" class="btn blue">จั่วการ์ด</button>
+      <button id="btnPass" class="btn ghost">ผ่าน</button>
+      <button id="btnCall" class="btn yellow pulse">เท่ากัน!</button>
+      <button id="btnCatch" class="btn red pulse">⚡ จับได้!</button>
+      <button id="btnPlay" class="btn green">วางการ์ด ▶</button>
+    </div>
+    <div id="hint" class="hint"></div>
+    <div id="hand"></div>
+  </div>
+</section>
+
+<!-- ================= หน้าต่างต่าง ๆ ================= -->
+<div id="mColor" class="modal ui"><div class="box">
+  <h3>เลือกสีถัดไป</h3>
+  <div class="colors">
+    <button data-c="red" style="background:#e53935">แดง</button>
+    <button data-c="yellow" style="background:#f9b700">เหลือง</button>
+    <button data-c="green" style="background:#2e9e4a">เขียว</button>
+    <button data-c="blue" style="background:#1e78e0">น้ำเงิน</button>
+  </div>
+  <button class="btn ghost" data-close>ยกเลิก</button>
+</div></div>
+
+<div id="mRatio" class="modal ui"><div class="box">
+  <h3>🎯 ตั้งโจทย์อัตราส่วน</h3>
+  <p class="muted small">คนถัดไปต้องวางการ์ดอัตราส่วนที่เท่ากับโจทย์นี้เท่านั้น</p>
+  <div id="ratioPick" class="ratiopick"></div>
+  <label id="ratio3Wrap" class="check"><input type="checkbox" id="ratio3"> ใช้อัตราส่วน 3 จำนวน</label>
+  <button id="btnRatioOk" class="btn green">ตกลง</button>
+  <button class="btn ghost" data-close>ยกเลิก</button>
+</div></div>
+
+<div id="mQuestion" class="modal ui"><div class="box">
+  <h3>❓ หาค่าที่หายไป</h3>
+  <div id="qText" class="qtext"></div>
+  <div id="qChoices" class="choices"></div>
+</div></div>
+
+<div id="mChallenge" class="modal ui"><div class="box">
+  <h3>⚖️ จะท้าพิสูจน์ไหม?</h3>
+  <div id="chText"></div>
+  <div class="row">
+    <button id="btnChYes" class="btn red">⚖️ ท้าเลย!</button>
+    <button id="btnChNo" class="btn ghost">ไม่ท้า</button>
+  </div>
+  <p class="muted small">ถ้าไม่เท่ากันจริง คนวางจั่ว 4 ใบ • ถ้าเท่ากันจริง คุณจั่ว 2 ใบ</p>
+</div></div>
+
+<div id="mExplain" class="modal ui light"><div class="box">
+  <h3 id="exTitle"></h3>
+  <div id="exCards" class="excards"></div>
+  <p id="exText" class="extext"></p>
+  <p id="exSub" class="muted small"></p>
+</div></div>
+
+<div id="mFinal" class="modal ui"><div class="box">
+  <h2 id="fTitle">🏆 จบเกม</h2>
+  <div id="fRank" class="rank"></div>
+  <div id="fMine" class="mine"></div>
+  <button id="btnAgain" class="btn big green">เล่นอีกครั้ง</button>
+  <p id="fWait" class="muted"></p>
+  <button id="btnHome" class="btn ghost">กลับหน้าแรก</button>
+</div></div>
+
+<div id="mConfirm" class="modal ui"><div class="box">
+  <h3>ออกจากเกม?</h3>
+  <p id="cfText" class="muted"></p>
+  <div class="row">
+    <button id="btnCfYes" class="btn red">ออก</button>
+    <button class="btn ghost" data-close>เล่นต่อ</button>
+  </div>
+</div></div>
+
+<div id="mNotice" class="modal ui"><div class="box">
+  <h3 id="ntTitle"></h3>
+  <p id="ntText"></p>
+  <button id="btnNtOk" class="btn blue">ตกลง</button>
+</div></div>
+
+<div id="mRules" class="modal ui"><div class="box scroll">
+  <h2>📖 วิธีเล่น RATIO RUSH</h2>
+  <ul class="rules">
+    <li>ทุกคนได้การ์ด 7 ใบ ใครวางการ์ดหมดมือก่อนเป็นผู้ชนะ</li>
+    <li>วางการ์ดได้เมื่อ <b>สีเดียวกัน</b> หรือ <b>อัตราส่วนเท่ากัน</b> กับการ์ดบนกอง เช่น วาง 4 : 6 ทับ 2 : 3 ได้ แม้สีต่างกัน</li>
+    <li>ถ้าวางไม่ได้ ให้จั่ว 1 ใบ ถ้าใบที่จั่วมาวางได้ก็วางต่อได้ ถ้าไม่ได้ให้กด "ผ่าน"</li>
+    <li>เมื่อวางเพราะ "อัตราส่วนเท่ากัน" ระบบจะตรวจตอนจบตา ถ้าไม่เท่ากันจริง การ์ดกลับเข้ามือและต้องจั่ว 1 ใบ พร้อมดูวิธีตรวจด้วยการคูณไขว้</li>
+    <li>⚖️ <b>ท้าพิสูจน์</b>: ถ้าคนก่อนหน้าวางโดยอ้างว่าอัตราส่วนเท่ากัน คุณใช้การ์ดนี้ท้าได้ ถ้าไม่เท่ากันจริง คนวางจั่ว 4 ใบ ถ้าเท่ากันจริง คุณจั่ว 2 ใบ</li>
+    <li>❓ <b>หาค่าที่หายไป</b>: คนถัดไปต้องตอบโจทย์ เช่น 3 : □ = 9 : 12 ถ้าตอบผิดจั่ว 2 ใบ</li>
+    <li>🎯 <b>ตั้งโจทย์</b>: เลือกอัตราส่วน คนถัดไปต้องวางการ์ดที่เท่ากับโจทย์นั้นเท่านั้น</li>
+    <li>⊘ ข้าม • ⇄ กลับทิศ • +2 คนถัดไปจั่ว 2 ใบและเสียตา • ★ เปลี่ยนสี • +4 เปลี่ยนสีและคนถัดไปจั่ว 4 ใบ</li>
+    <li>เหลือ 2 ใบในตาของตัวเอง ให้กด <b>"เท่ากัน!"</b> ก่อนวาง ถ้าลืมแล้วมีคนกด "จับได้!" ต้องจั่ว 2 ใบ</li>
+  </ul>
+  <button class="btn blue" data-close>เข้าใจแล้ว</button>
+</div></div>
+
+<div id="bigText"></div>
+<div id="toast"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

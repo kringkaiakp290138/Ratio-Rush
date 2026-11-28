@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141E44">
+<title>RATIO RUSH — หลังบ้านครู</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F2F4FA; --surface: #FFFFFF; --ink: #141B3A; --mute: #5B6585; --line: #E3E7F2;
+    --navy: #141E44; --navy-2: #1F2D66; --gold: #FFC531;
+    --red: #e53935; --yellow: #f9b700; --green: #2e9e4a; --blue: #1e78e0;
+    --good: #1E9E5A; --good-bg: #E3F5EB; --warn: #A86B00; --warn-bg: #FFF2D6; --crit: #D64545; --crit-bg: #FDE6E6;
+    --ui: "IBM Plex Sans Thai", "Kanit", sans-serif; --display: "Kanit", "IBM Plex Sans Thai", sans-serif;
+    --spring: cubic-bezier(.2, 1.3, .4, 1); --out: cubic-bezier(.16, 1, .3, 1);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--ui); background: var(--bg); color: var(--ink); font-size: 15px; }
+  button, input, select { font-family: inherit; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .hide { display: none !important; }
+  .stripe { display: flex; gap: 3px; height: 6px; width: 64px; }
+  .stripe i { flex: 1; border-radius: 3px; }
+  .stripe i:nth-child(1) { background: var(--red); flex: 2; } .stripe i:nth-child(2) { background: var(--blue); flex: 3; }
+  .brand { font: 800 22px var(--display); letter-spacing: .3px; }
+  .brand span { color: var(--gold); padding: 0 2px; }
+
+  /* ---------- เข้าสู่ระบบ ---------- */
+  .login { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--navy);
+    background-image: linear-gradient(rgba(170,188,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(170,188,255,.06) 1px, transparent 1px);
+    background-size: 28px 28px; }
+  .login form { width: 100%; max-width: 380px; background: var(--surface); border-radius: 26px; padding: 28px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 30px 80px -30px rgba(0,0,0,.6); animation: rise .6s var(--out) both; }
+  .login h1 { margin: 6px 0 0; font: 700 22px var(--display); }
+  .login p { margin: 0 0 6px; color: var(--mute); }
+  @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+  .inp { padding: 13px 15px; border: 1px solid var(--line); border-radius: 14px; font-size: 16px; background: #FAFBFE; color: var(--ink); outline: none;
+    transition: border-color .2s, box-shadow .25s; }
+  .inp:focus { border-color: var(--navy-2); box-shadow: 0 0 0 4px rgba(31,45,102,.12); }
+  .btn { padding: 13px 16px; border: none; border-radius: 14px; font: 600 16px var(--display); cursor: pointer; background: var(--navy); color: #fff;
+    transition: transform .25s var(--spring), background .2s; }
+  .btn:active { transform: scale(.96); }
+  .err { color: var(--crit); min-height: 20px; font-size: 14px; }
+
+  /* ---------- โครงหน้า ---------- */
+  .app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  .app > aside { background: var(--navy); color: #fff; padding: 24px 16px; display: flex; flex-direction: column; gap: 22px; position: sticky; top: 0; height: 100vh; }
+  .app > aside .sub { font-size: 13px; color: #A9B3D8; margin-top: 4px; }
+  nav { display: flex; flex-direction: column; gap: 6px; position: relative; }
+  nav button { position: relative; z-index: 1; text-align: left; padding: 12px 14px; border: none; border-radius: 14px; background: none; color: #C9D0EE;
+    font: 500 15px var(--display); cursor: pointer; transition: color .25s; display: flex; gap: 10px; align-items: center; }
+  nav button.on { color: var(--navy); }
+  nav .pill { position: absolute; left: 0; right: 0; height: 46px; border-radius: 14px; background: var(--gold); transition: transform .45s var(--spring); }
+  .app > aside .foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #A9B3D8; word-break: break-all; }
+  .app > aside .foot button { padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: none; color: #fff; cursor: pointer; font: 500 14px var(--display); }
+  main { padding: 26px 28px 40px; min-width: 0; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .top h2 { margin: 0; font: 700 26px var(--display); }
+  .top p { margin: 2px 0 0; color: var(--mute); }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .search { position: relative; }
+  .search input { padding-left: 38px; width: 220px; }
+  .search::before { content: '🔍'; position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 14px; opacity: .6; }
+  select.inp { padding: 12px 34px 12px 14px; appearance: none; cursor: pointer;
+    background: #FAFBFE url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235B6585' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 13px center; }
+
+  /* ---------- ตัวเลขภาพรวม ---------- */
+  .kpis { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    animation: rise .6s var(--out) both; }
+  .kpi:nth-child(2) { animation-delay: .06s; } .kpi:nth-child(3) { animation-delay: .12s; } .kpi:nth-child(4) { animation-delay: .18s; }
+  .kpi .k { color: var(--mute); font-size: 14px; }
+  .kpi .v { font: 700 38px var(--display); line-height: 1; font-variant-numeric: tabular-nums; }
+  .kpi.hero { background: var(--navy); color: #fff; border: none; flex-direction: row; align-items: center; gap: 18px; }
+  .kpi.hero .k { color: #A9B3D8; }
+  .ring { position: relative; width: 116px; height: 116px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 12; }
+  .ring .bgc { stroke: rgba(255,255,255,.12); }
+  .ring .fg { stroke-linecap: round; transition: stroke-dashoffset 1.2s var(--out), stroke .3s; }
+  .ring .num { position: absolute; inset: 0; display: grid; place-items: center; font: 700 28px var(--display); }
+  .hero-txt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .hero-txt .lvl { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; padding: 4px 10px; border-radius: 999px; width: max-content; }
+  .split { font-size: 13.5px; color: #C9D0EE; line-height: 1.6; }
+
+  /* ---------- ตาราง ---------- */
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 6px 0 4px; overflow: hidden; }
+  .panel .note { margin: 12px 18px 8px; color: var(--mute); font-size: 14px; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { padding: 12px 18px; text-align: left; white-space: nowrap; }
+  th { font-weight: 600; color: var(--mute); font-size: 13px; border-bottom: 1px solid var(--line); background: #FAFBFE; position: sticky; top: 0; }
+  td { border-bottom: 1px solid #EEF1F7; }
+  tbody tr { animation: rowin .5s var(--out) both; animation-delay: calc(var(--d, 0) * 25ms); }
+  @keyframes rowin { from { opacity: 0; transform: translateY(6px); } }
+  tr.click { cursor: pointer; transition: background .15s; }
+  tr.click:hover { background: #FFF9E8; }
+  td.name b { font-weight: 600; }
+  .num { font-variant-numeric: tabular-nums; }
+  .acc { display: flex; align-items: center; gap: 10px; min-width: 170px; }
+  .acc .bar { flex: none; width: 90px; height: 8px; border-radius: 5px; background: #EEF1F7; overflow: hidden; }
+  .acc .bar i { display: block; height: 100%; border-radius: 5px; width: 0; transition: width 1s var(--out); }
+  .acc b { font-variant-numeric: tabular-nums; width: 44px; text-align: right; font-weight: 600; }
+  .st { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+  .st.good { background: var(--good-bg); color: var(--good); } .st.warn { background: var(--warn-bg); color: var(--warn); } .st.crit { background: var(--crit-bg); color: var(--crit); }
+  .pair { color: var(--mute); } .pair b { color: var(--ink); font-weight: 600; }
+  .empty { padding: 40px 18px; text-align: center; color: var(--mute); }
+
+  /* ---------- ลิ้นชักรายละเอียด ---------- */
+  .scrim { position: fixed; inset: 0; background: rgba(20,27,58,.35); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 40; }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--surface); z-index: 41; overflow-y: auto;
+    transform: translateX(105%); visibility: hidden; transition: transform .5s var(--out), visibility 0s .5s; padding: 24px; }
+  .drawer.show { transform: none; visibility: visible; transition: transform .5s var(--out); box-shadow: -30px 0 60px -30px rgba(0,0,0,.35); }
+  .drawer .dh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .drawer h3 { margin: 0; font: 700 24px var(--display); }
+  .drawer h4 { margin: 22px 0 10px; font: 600 16px var(--display); }
+  .x { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: #FAFBFE; cursor: pointer; font-size: 16px; }
+  .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .mini div { background: #F6F8FC; border-radius: 16px; padding: 12px; }
+  .mini b { display: block; font: 700 26px var(--display); }
+  .mini span { font-size: 13px; color: var(--mute); }
+  .meter { margin-bottom: 12px; }
+  .meter .t { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+  .meter .t span:last-child { color: var(--mute); }
+  .meter .tr { display: flex; gap: 2px; height: 10px; border-radius: 6px; background: #EEF1F7; overflow: hidden; }
+  .meter .tr i { height: 100%; width: 0; transition: width 1s var(--out); }
+  .meter .tr i.g { background: var(--good); } .meter .tr i.r { background: var(--crit); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tags span { font-size: 13px; padding: 5px 11px; border-radius: 999px; background: var(--crit-bg); color: #9C2F2F; }
+  .tags span b { margin-left: 4px; }
+
+  @media (max-width: 1000px) { .kpis { grid-template-columns: 1fr 1fr; } .kpi.hero { grid-column: 1 / -1; } }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; }
+    .app > aside { position: static; height: auto; padding: 16px; gap: 14px; }
+    nav { flex-direction: row; }
+    nav button { flex: 1; justify-content: center; }
+    nav .pill { display: none; }
+    nav button.on { background: var(--gold); }
+    .app > aside .foot { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 0; }
+    main { padding: 18px 14px 30px; }
+    .search input { width: 100%; }
+    .search { flex: 1 1 100%; }
+    .kpi .v { font-size: 32px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<section id="loginBox" class="login">
+  <form onsubmit="return false">
+    <div class="stripe"><i></i><i></i></div>
+    <div class="brand">RATIO<span>:</span>RUSH</div>
+    <h1>เข้าสู่ระบบครู</h1>
+    <p>ดูผลการเล่นและข้อที่นักเรียนควรทบทวน</p>
+    <input id="email" class="inp" type="email" placeholder="อีเมลครู" autocomplete="username">
+    <input id="pass" class="inp" type="password" placeholder="รหัสผ่าน" autocomplete="current-password">
+    <button id="btnLogin" class="btn" type="submit">เข้าสู่ระบบ</button>
+    <div id="err" class="err"></div>
+  </form>
+</section>
+
+<div id="dash" class="app hide">
+  <aside>
+    <div>
+      <div class="stripe"><i></i><i></i></div>
+      <div class="brand" style="margin-top:10px">RATIO<span>:</span>RUSH</div>
+      <div class="sub">หลังบ้านครู</div>
+    </div>
+    <nav id="nav">
+      <div class="pill" id="pill"></div>
+      <button data-tab="people" class="on">👥 สรุปรายคน</button>
+      <button data-tab="games">🕘 ประวัติการเล่น</button>
+    </nav>
+    <div class="foot">
+      <span id="who"></span>
+      <button id="btnOut">ออกจากระบบ</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="top">
+      <div>
+        <h2 id="title">สรุปรายคน</h2>
+        <p id="range"></p>
+      </div>
+      <div class="filters">
+        <div class="search"><input id="q" class="inp" placeholder="ค้นหาชื่อนักเรียน" aria-label="ค้นหาชื่อนักเรียน"></div>
+        <select id="fDate" class="inp" aria-label="ช่วงเวลา">
+          <option value="1">วันนี้</option>
+          <option value="7">7 วันล่าสุด</option>
+          <option value="30" selected>30 วันล่าสุด</option>
+          <option value="0">ทั้งหมด</option>
+        </select>
+        <select id="fLevel" class="inp" aria-label="ระดับ">
+          <option value="">ทุกระดับ</option>
+          <option value="easy">ง่าย</option><option value="medium">กลาง</option><option value="hard">ยาก</option>
+        </select>
+        <select id="fMode" class="inp" aria-label="โหมด">
+          <option value="">ทุกโหมด</option>
+          <option value="online">ห้องออนไลน์</option><option value="solo">ฝึกกับบอต</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi hero">
+        <div class="ring" id="ring">
+          <svg viewBox="0 0 120 120"><circle class="bgc" cx="60" cy="60" r="50"/><circle class="fg" id="ringFg" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg>
+          <div class="num" id="ringNum">–</div>
+        </div>
+        <div class="hero-txt">
+          <span class="k">ความถูกต้องเฉลี่ย</span>
+          <span class="lvl" id="ringLvl"></span>
+          <div class="split" id="ringSplit"></div>
+        </div>
+      </div>
+      <div class="kpi"><span class="k">นักเรียนที่เล่น</span><span class="v" id="kStu">0</span></div>
+      <div class="kpi"><span class="k">จำนวนครั้งที่เล่น</span><span class="v" id="kGames">0</span></div>
+      <div class="kpi"><span class="k">ตอบผิดทั้งหมด</span><span class="v" id="kWrong">0</span></div>
+    </div>
+
+    <div class="panel">
+      <p class="note" id="note"></p>
+      <div class="tablewrap" id="tPeople"></div>
+      <div class="tablewrap hide" id="tGames"></div>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer" role="dialog" aria-label="รายละเอียดนักเรียน"></div>
+
+<script type="module">
+import { firebaseConfig, TEACHER_EMAIL } from './config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getDatabase, ref, query, orderByChild, startAt, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LEVEL = { easy: 'ง่าย', medium: 'กลาง', hard: 'ยาก' };
+const MODE = { online: 'ห้องออนไลน์', solo: 'ฝึกกับบอต' };
+const RANGE = { 1: 'ข้อมูลวันนี้', 7: 'ข้อมูล 7 วันล่าสุด', 30: 'ข้อมูล 30 วันล่าสุด', 0: 'ข้อมูลทั้งหมด' };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app), db = getDatabase(app);
+let rows = [], unsub = null, tab = 'people';
+
+$('#btnLogin').onclick = async () => {
+  $('#err').textContent = '';
+  const email = $('#email').value.trim().toLowerCase(), pass = $('#pass').value;
+  if (!email || !pass) return $('#err').textContent = 'กรุณากรอกอีเมลและรหัสผ่าน';
+  try { await signInWithEmailAndPassword(auth, email, pass); }
+  catch (e) { $('#err').textContent = 'เข้าสู่ระบบไม่สำเร็จ ตรวจสอบอีเมลและรหัสผ่านอีกครั้ง'; }
+};
+$('#btnOut').onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+  if (unsub) { unsub(); unsub = null; }
+  const ok = user && user.email && user.email.toLowerCase() === TEACHER_EMAIL.toLowerCase();
+  if (user && !ok) { signOut(auth); $('#err').textContent = 'บัญชีนี้ไม่ใช่บัญชีครูที่ตั้งไว้ใน config.js'; }
+  $('#loginBox').classList.toggle('hide', !!ok);
+  $('#dash').classList.toggle('hide', !ok);
+  $('#who').textContent = ok ? user.email : '';
+  if (ok) { load(); movePill(); }
+});
+
+function load() {
+  const days = Number($('#fDate').value);
+  const since = days ? (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (days - 1)); return d.getTime(); })() : 0;
+  if (unsub) unsub();
+  const q = days ? query(ref(db, 'results'), orderByChild('ts'), startAt(since)) : ref(db, 'results');
+  $('#note').textContent = 'กำลังโหลด...';
+  $('#range').textContent = RANGE[days];
+  unsub = onValue(q, snap => {
+    rows = [];
+    snap.forEach(c => { const v = c.val(); if (v && v.name) rows.push({ id: c.key, ...v, stats: v.stats || {} }); });
+    rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    render();
+  }, e => { $('#note').textContent = 'อ่านข้อมูลไม่ได้: ตรวจสอบว่าอีเมลครูในกฎฐานข้อมูลตรงกับ config.js'; console.error(e); });
+}
+$('#fDate').onchange = load;
+$('#q').oninput = render;
+$('#fLevel').onchange = render;
+$('#fMode').onchange = render;
+
+// แท็บด้านซ้าย: แถบสีเหลืองเลื่อนตามแท็บที่เลือก
+function movePill() {
+  const b = $('#nav button.on');
+  if (b) $('#pill').style.transform = `translateY(${b.offsetTop}px)`;
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
+  $('#title').textContent = b.textContent.replace(/^\S+\s/, '');
+  movePill(); render();
+});
+window.addEventListener('resize', movePill);
+
+const norm = s => String(s || '').trim().replace(/\s+/g, ' ');
+function acc(s) {
+  const right = (s.claimRight || 0) + (s.qRight || 0), all = right + (s.claimWrong || 0) + (s.qWrong || 0);
+  return all ? Math.round(right * 100 / all) : null;
+}
+// ระดับผล: สีคู่กับคำและสัญลักษณ์เสมอ
+function level(p) {
+  if (p == null) return null;
+  return p >= 80 ? { c: 'good', t: '▲ ดี', col: '#1E9E5A' } : p >= 50 ? { c: 'warn', t: '● พอใช้', col: '#E0A100' } : { c: 'crit', t: '▼ ควรทบทวน', col: '#D64545' };
+}
+function accCell(p) {
+  if (p == null) return '<span class="pair">–</span>';
+  const L = level(p);
+  return `<div class="acc"><div class="bar"><i data-w="${p}" style="background:${L.col}"></i></div><b>${p}%</b><span class="st ${L.c}">${L.t}</span></div>`;
+}
+function fmt(ts) { return ts ? new Date(ts).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-'; }
+function countUp(el, to) {
+  const from = Number(el.dataset.v || 0); el.dataset.v = to;
+  if (reduce || from === to) { el.textContent = to.toLocaleString('th-TH'); return; }
+  const t0 = performance.now(), dur = 900;
+  const step = t => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (to - from) * e).toLocaleString('th-TH');
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function grow(scope) { requestAnimationFrame(() => setTimeout(() => scope.querySelectorAll('[data-w]').forEach(i => { i.style.width = i.dataset.w + '%'; }), 60)); }
+
+function filtered() {
+  const q = norm($('#q').value).toLowerCase(), lv = $('#fLevel').value, md = $('#fMode').value;
+  return rows.filter(r => (!q || norm(r.name).toLowerCase().includes(q)) && (!lv || r.level === lv) && (!md || r.mode === md));
+}
+function people(list) {
+  const m = new Map();
+  for (const r of list) {
+    const k = norm(r.name);
+    if (!m.has(k)) m.set(k, { name: k, games: 0, wins: 0, rankSum: 0, s: {}, last: 0, rows: [] });
+    const p = m.get(k);
+    p.games++; if (r.won) p.wins++; p.rankSum += r.rank || 0; p.last = Math.max(p.last, r.ts || 0); p.rows.push(r);
+    for (const key of ['claimRight', 'claimWrong', 'qRight', 'qWrong', 'chWon', 'chLost', 'forgot', 'timeouts'])
+      p.s[key] = (p.s[key] || 0) + (r.stats[key] || 0);
+  }
+  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'th'));
+}
+
+function render() {
+  const list = filtered(), ps = people(list);
+  const tot = list.reduce((s, r) => { for (const k of ['claimRight', 'claimWrong', 'qRight', 'qWrong']) s[k] = (s[k] || 0) + (r.stats[k] || 0); return s; }, {});
+  // ตัวเลขภาพรวม
+  countUp($('#kStu'), ps.length);
+  countUp($('#kGames'), list.length);
+  countUp($('#kWrong'), (tot.claimWrong || 0) + (tot.qWrong || 0));
+  const a = acc(tot), L = level(a);
+  $('#ringNum').textContent = a == null ? '–' : a + '%';
+  $('#ringFg').style.stroke = L ? L.col : 'transparent';
+  $('#ringFg').style.strokeDashoffset = 314.16 * (1 - (a || 0) / 100);
+  $('#ringLvl').className = 'lvl' + (L ? ' st ' + L.c : '');
+  $('#ringLvl').textContent = L ? L.t : 'ยังไม่มีข้อมูล';
+  $('#ringSplit').innerHTML = `วางเพราะอัตราส่วนเท่ากัน ถูก ${tot.claimRight || 0} ผิด ${tot.claimWrong || 0}<br>หาค่าที่หายไป ถูก ${tot.qRight || 0} ผิด ${tot.qWrong || 0}`;
+
+  $('#note').textContent = !list.length ? '' : tab === 'people' ? 'แตะที่ชื่อนักเรียนเพื่อดูรายละเอียดและข้อที่ควรทบทวน' : `ทั้งหมด ${list.length} รายการ เรียงจากล่าสุด`;
+  $('#tPeople').classList.toggle('hide', tab !== 'people');
+  $('#tGames').classList.toggle('hide', tab !== 'games');
+  const empty = '<div class="empty">ยังไม่มีผลการเล่นในช่วงเวลานี้ ลองเปลี่ยนช่วงเวลาหรือตัวกรองด้านบน</div>';
+  $('#tPeople').innerHTML = !ps.length ? empty : `<table><thead><tr><th>ชื่อ</th><th>เล่น</th><th>ชนะ</th><th>อันดับเฉลี่ย</th><th>ความถูกต้อง</th>
+    <th>วางเท่ากัน ถูก/ผิด</th><th>หาค่าที่หายไป ถูก/ผิด</th><th>ท้าพิสูจน์ ถูก/พลาด</th><th>ลืมกด</th><th>เล่นล่าสุด</th></tr></thead><tbody>` +
+    ps.map((p, i) => `<tr class="click" data-p="${i}" style="--d:${Math.min(i, 30)}" tabindex="0"><td class="name"><b>${esc(p.name)}</b></td>
+      <td class="num">${p.games}</td><td class="num">${p.wins}</td><td class="num">${(p.rankSum / p.games).toFixed(1)}</td><td>${accCell(acc(p.s))}</td>
+      <td class="pair"><b>${p.s.claimRight}</b> / ${p.s.claimWrong}</td><td class="pair"><b>${p.s.qRight}</b> / ${p.s.qWrong}</td>
+      <td class="pair"><b>${p.s.chWon}</b> / ${p.s.chLost}</td><td class="num">${p.s.forgot}</td><td class="pair">${fmt(p.last)}</td></tr>`).join('') + '</tbody></table>';
+  $('#tGames').innerHTML = !list.length ? empty : `<table><thead><tr><th>วันเวลา</th><th>ชื่อ</th><th>โหมด</th><th>ห้อง</th><th>ระดับ</th><th>อันดับ</th>
+    <th>เหลือการ์ด</th><th>ความถูกต้อง</th></tr></thead><tbody>` +
+    list.map((r, i) => `<tr style="--d:${Math.min(i, 30)}"><td class="pair">${fmt(r.ts)}</td><td class="name"><b>${esc(r.name)}</b></td><td>${MODE[r.mode] || '-'}</td>
+      <td class="num">${esc(r.room)}</td><td>${LEVEL[r.level] || '-'}</td><td class="num">${r.rank}/${r.players}</td><td class="num">${r.cardsLeft}</td>
+      <td>${accCell(acc(r.stats))}</td></tr>`).join('') + '</tbody></table>';
+  const open = tr => tr && detail(ps[Number(tr.dataset.p)]);
+  $('#tPeople').onclick = e => open(e.target.closest('tr[data-p]'));
+  $('#tPeople').onkeydown = e => { if (e.key === 'Enter') open(e.target.closest('tr[data-p]')); };
+  grow(document);
+}
+
+function detail(p) {
+  const cnt = new Map();
+  for (const r of p.rows) for (const m of (r.stats.mistakes || [])) cnt.set(m, (cnt.get(m) || 0) + 1);
+  const top = [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15);
+  const a = acc(p.s), L = level(a);
+  const meter = (label, g, r, gl, rl) => {
+    const t = g + r;
+    return `<div class="meter"><div class="t"><span>${label}</span><span>${t ? `${gl} ${g} / ${rl} ${r}` : 'ยังไม่มี'}</span></div>
+      <div class="tr"><i class="g" data-w="${t ? g / t * 100 : 0}"></i><i class="r" data-w="${t ? r / t * 100 : 0}"></i></div></div>`;
+  };
+  $('#drawer').innerHTML = `<div class="dh"><div><h3>${esc(p.name)}</h3>
+      <div style="margin-top:8px">${L ? `<span class="st ${L.c}">${L.t} ความถูกต้อง ${a}%</span>` : '<span class="pair">ยังไม่มีข้อมูลการตอบ</span>'}</div></div>
+      <button class="x" id="btnClose" aria-label="ปิด">✕</button></div>
+    <div class="mini">
+      <div><b>${p.games}</b><span>ครั้งที่เล่น</span></div>
+      <div><b>${p.wins}</b><span>ครั้งที่ชนะ</span></div>
+      <div><b>${p.s.timeouts}</b><span>ครั้งที่หมดเวลา</span></div>
+    </div>
+    <h4>ผลการตอบ</h4>
+    ${meter('วางเพราะอัตราส่วนเท่ากัน', p.s.claimRight, p.s.claimWrong, 'ถูก', 'ผิด')}
+    ${meter('หาค่าที่หายไป', p.s.qRight, p.s.qWrong, 'ถูก', 'ผิด')}
+    ${meter('ท้าพิสูจน์', p.s.chWon, p.s.chLost, 'ถูก', 'พลาด')}
+    <h4>ข้อที่ควรทบทวน (ตอบผิดบ่อย)</h4>
+    <div class="tags">${top.length ? top.map(([m, n]) => `<span>${esc(m)}${n > 1 ? `<b>×${n}</b>` : ''}</span>`).join('') : '<span style="background:var(--good-bg);color:var(--good)">ยังไม่มีข้อผิด</span>'}</div>
+    <h4>ประวัติ</h4>
+    <div class="tablewrap"><table><thead><tr><th>วันเวลา</th><th>โหมด</th><th>ระดับ</th><th>อันดับ</th><th>วางเท่ากัน ถูก/ผิด</th><th>หาค่า ถูก/ผิด</th></tr></thead><tbody>` +
+    p.rows.map(r => `<tr><td class="pair">${fmt(r.ts)}</td><td>${MODE[r.mode] || '-'}</td><td>${LEVEL[r.level] || '-'}</td><td class="num">${r.rank}/${r.players}</td>
+      <td class="pair"><b>${r.stats.claimRight || 0}</b> / ${r.stats.claimWrong || 0}</td><td class="pair"><b>${r.stats.qRight || 0}</b> / ${r.stats.qWrong || 0}</td></tr>`).join('') +
+    '</tbody></table></div>';
+  $('#drawer').classList.add('show'); $('#scrim').classList.add('show');
+  $('#btnClose').onclick = closeDrawer;
+  $('#btnClose').focus();
+  grow($('#drawer'));
+}
+function closeDrawer() { $('#drawer').classList.remove('show'); $('#scrim').classList.remove('show'); }
+$('#scrim').onclick = closeDrawer;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+</script>
+</body>
+</html>
