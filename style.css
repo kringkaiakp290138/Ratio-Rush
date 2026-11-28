@@ -199,6 +199,12 @@ body.ingame #labels { display: block; }
 .ui.modal.light .box { pointer-events: auto; padding: 14px 16px; gap: 8px; border-radius: 22px; background: rgba(23, 35, 82, .96);
   border-left: 5px solid var(--good); animation: drop .45s var(--spring) both; }
 .ui.modal.light .box.bad { border-left-color: var(--bad); }
+/* แถบเฉลยขนาดเล็กที่ขอบบนจอ ไม่บังกองการ์ดกลางโต๊ะ */
+.ui.modal.light { padding: calc(6px + env(safe-area-inset-top)) 8px 0; }
+.ui.modal.light .box { max-width: 560px; padding: 8px 14px; gap: 2px; text-align: left; border-radius: 16px; }
+.ui.modal.light #exTitle { font-size: 17px; }
+.ui.modal.light .extext { font-size: 14px; }
+.ui.modal.light #exCards, .ui.modal.light #exSub { display: none; }
 @keyframes drop { from { transform: translateY(-26px) scale(.96); opacity: 0; } }
 
 .colors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -292,7 +298,6 @@ body.ingame #labels { display: block; }
 #hand .hc:last-child { margin-right: auto; }
 #hand.many .hc { margin-left: -30px; }
 #hand .hc img { width: 100%; height: 100%; display: block; border-radius: 9px; box-shadow: 0 4px 10px rgba(0,0,0,.5); pointer-events: none; }
-#hand .hc.new { z-index: 2; }
 #hand .hc.sel { transform: translateY(-18px) scale(1.08); z-index: 3; }
 #hand .hc.sel img { box-shadow: 0 0 0 3px #ffd54f, 0 8px 18px rgba(0,0,0,.6); }
 #hand .hc.dim { filter: brightness(.5) saturate(.6); }

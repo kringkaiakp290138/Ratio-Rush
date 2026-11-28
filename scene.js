@@ -2,7 +2,7 @@
 //  RATIO RUSH — ฉากโต๊ะ 3 มิติ (Three.js) และการวาดหน้าการ์ด
 // =====================================================================
 import * as THREE from 'three';
-import { COLOR_HEX, ratioText } from './engine.js';
+import { COLOR_HEX, ratioText } from './engine.js?v=5';
 
 const FONT = '"Kanit", "Sarabun", "Noto Sans Thai", sans-serif';
 const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';

@@ -1,9 +1,9 @@
 // =====================================================================
 //  RATIO RUSH — หน้าเกมของนักเรียน (ห้องออนไลน์ 2–6 คน และโหมดฝึกกับบอต)
 // =====================================================================
-import { firebaseConfig } from './config.js';
-import { Engine, COLOR_TH, COLOR_HEX, LEVEL_TH, SKILL_TH, ratioText, cardLabel } from './engine.js';
-import { TableScene, cardImage } from './scene.js';
+import { firebaseConfig } from './config.js?v=5';
+import { Engine, COLOR_TH, COLOR_HEX, LEVEL_TH, SKILL_TH, ratioText, cardLabel } from './engine.js?v=5';
+import { TableScene, cardImage } from './scene.js?v=5';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const BOT_NAMES = ['บอตส้ม', 'บอตมะม่วง', 'บอตกล้วย', 'บอตแตงโม', 'บอตองุ่น'];
@@ -486,6 +486,8 @@ function applyPub(pub) {
   if (a === S.myId && (!prev || actorOf(prev) !== S.myId || prev.phase !== pub.phase)) { Sound.turn(); if (navigator.vibrate) navigator.vibrate(60); }
   if (pub.deadline !== (prev && prev.deadline)) S.dl = { at: pub.deadline, total: Math.max(1000, pub.deadline - (Date.now() + S.offset)) };
   if (!S.hand.some(c => c.id === S.selected)) S.selected = null;
+  // กรอบเขียวแสดงเฉพาะตอนกำลังตัดสินใจหลังจั่วการ์ด
+  if (!(pub.phase === 'afterDraw' && a === S.myId)) S.newCard = null;
   renderHUD(); renderHand(); renderControls(); renderModals();
   if (pub.phase === 'ended') {
     const seq = ev.seq;
@@ -526,15 +528,13 @@ function onEvent(ev, pub) {
 }
 
 function showExplain(ev) {
-  $('#exTitle').textContent = ev.valid ? '✔ เท่ากันจริง!' : '✘ ไม่เท่ากัน!';
+  $('#exTitle').textContent = `${ev.valid ? '✔ เท่ากัน' : '✘ ไม่เท่ากัน'}  ${ratioText(ev.card.terms)} ${ev.valid ? '=' : '≠'} ${ratioText(ev.against)}`;
   $('#exTitle').style.color = ev.valid ? '#3FCB7A' : '#FF6B6B';
   $('#mExplain .box').classList.toggle('bad', !ev.valid);
   $('#mExplain .box').style.animation = 'none'; void $('#mExplain .box').offsetWidth; $('#mExplain .box').style.animation = '';
-  $('#exCards').innerHTML = `<img src="${cardImage(ev.card)}" alt=""><span class="vs">${ev.valid ? '=' : '≠'}</span><span class="vs">${ratioText(ev.against)}</span>`;
   $('#exText').textContent = ev.explain || '';
-  $('#exSub').textContent = ev.text || '';
   modal('#mExplain', true);
-  clearTimeout(S.exT); S.exT = setTimeout(() => modal('#mExplain', false), 4500);
+  clearTimeout(S.exT); S.exT = setTimeout(() => modal('#mExplain', false), 2800);
 }
 
 function renderHUD() {
@@ -623,7 +623,8 @@ function renderHand() {
   el.classList.toggle('many', S.hand.length > 8);
   el.innerHTML = items.map(({ c, cls }) => `<button class="${cls}" data-id="${c.id}">
       <img src="${cardImage(c)}" alt="${esc(cardLabel(c))}"></button>`).join('');
-  el.scrollLeft = x;
+  // ใบที่เพิ่งจั่วอยู่ท้ายสุด เลื่อนแถบการ์ดไปทางขวาให้เห็นใบนั้นเสมอ
+  el.scrollLeft = S.newCard ? el.scrollWidth : x;
 }
 $('#hand').addEventListener('click', e => {
   const b = e.target.closest('.hc'); if (!b) return;

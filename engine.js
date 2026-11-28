@@ -182,6 +182,8 @@ export class Engine {
     this.hands = {}; this.stats = {};
     for (const p of this.players) { this.hands[p.id] = []; this.stats[p.id] = newStats(); }
     for (let i = 0; i < HAND_SIZE; i++) for (const p of this.players) this.hands[p.id].push(this.deck.pop());
+    // เรียงการ์ดที่แจกครั้งแรกตามสี ส่วนการ์ดที่ได้มาภายหลังต่อท้ายตามลำดับที่ได้รับ
+    for (const p of this.players) this.hands[p.id] = sortHand(this.hands[p.id]);
     let idx = this.deck.findIndex(c => c.kind === 'ratio' && c.terms.length === 2 && !c.pic);
     if (idx < 0) idx = this.deck.findIndex(c => c.kind === 'ratio');
     const top = this.deck.splice(idx, 1)[0];
@@ -207,7 +209,7 @@ export class Engine {
     for (const id of P.order) P.counts[id] = this.hands[id].length;
     P.deckCount = this.deck.length;
     const hands = {};
-    for (const p of this.players) if (!p.bot) hands[p.id] = sortHand(this.hands[p.id]);
+    for (const p of this.players) if (!p.bot) hands[p.id] = this.hands[p.id];
     this.onUpdate(clone(P), clone(hands));
     this.scheduleBots();
   }
